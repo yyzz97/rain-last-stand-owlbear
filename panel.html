@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./src/panel.css">
+  <title>队友全死自动播放雨爱</title>
+</head>
+<body>
+  <main>
+    <h1>队友全死自动播放雨爱</h1>
+    <p id="status" role="status">正在连接房间…</p>
+    <p id="suite-help" hidden>已安装时，请在当前房间启用。旧版本还需启用怪物图鉴。</p>
+    <label class="toggle"><input id="enabled" type="checkbox" checked disabled> 在本机播放</label>
+    <label for="volume">本机音量 <output id="volumeValue" for="volume">50%</output></label>
+    <input id="volume" type="range" min="0" max="100" value="50" disabled>
+  </main>
+  <script type="module" src="./src/panel.js"></script>
+</body>
+</html>

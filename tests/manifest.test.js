@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const manifest = JSON.parse(await readFile(new URL('../public/manifest.json', import.meta.url), 'utf8'));
+test('extension uses only the top-left management action and requests autoplay', () => {
+  assert.equal(manifest.action.popover, '/panel.html');
+  assert.equal('tool' in manifest, false);
+  assert.ok(manifest.permissions.some(p => p.name === 'autoplay'));
+});

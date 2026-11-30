@@ -1,0 +1,22 @@
+{
+  "name": "队友全死自动播放雨爱",
+  "version": "0.1.1",
+  "manifest_version": 1,
+  "description": "先攻列表仅剩一名玩家角色存活时，同步播放雨爱。先决条件：Full Suite",
+  "author": "折云",
+  "icon": "/icon.svg",
+  "background_url": "/index.html",
+  "action": {
+    "title": "队友全死自动播放雨爱",
+    "icon": "/icon.svg",
+    "popover": "/panel.html",
+    "height": 260,
+    "width": 320
+  },
+  "permissions": [
+    {
+      "name": "autoplay",
+      "reason": "当先攻列表触发独自奋战状态时自动播放背景音乐。"
+    }
+  ]
+}
