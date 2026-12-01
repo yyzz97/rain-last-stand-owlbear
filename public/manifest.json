@@ -1,8 +1,8 @@
 {
   "name": "队友全死自动播放雨爱",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifest_version": 1,
-  "description": "先攻列表仅剩一名玩家角色存活时，同步播放雨爱。先决条件：Full Suite",
+  "description": "战斗中先攻仅剩一名存活角色时触发；单人角色低于半血触发。先决条件：Full Suite",
   "author": "折云",
   "icon": "/icon.svg",
   "background_url": "/index.html",
