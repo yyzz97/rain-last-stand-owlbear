@@ -33,6 +33,7 @@ jobs:
         env:
           HOSTED_BASE_URL: https://yyzz97.github.io/rain-last-stand-owlbear/
       - run: cp dist/manifest.json "dist/manifest-v$(node -p 'require("./package.json").version').json"
+      - run: cp dist/manifest.json dist/manifest-v0.1.1.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

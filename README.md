@@ -1,6 +1,6 @@
 # 队友全死自动播放雨爱
 
-[Owlbear Rodeo 安装清单](https://yyzz97.github.io/rain-last-stand-owlbear/manifest-v0.1.2.json)
+[Owlbear Rodeo 安装清单](https://yyzz97.github.io/rain-last-stand-owlbear/manifest-v0.1.1.json)
 
 先决条件：Full Suite。打开控制面板时会检查当前客户端里的 Full Suite 是否响应。旧版本使用怪物图鉴的状态响应。
 
