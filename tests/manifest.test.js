@@ -7,4 +7,6 @@ test('extension uses only the top-left management action and requests autoplay',
   assert.equal('tool' in manifest, false);
   assert.ok(manifest.permissions.some(p => p.name === 'autoplay'));
   assert.match(manifest.description, /先决条件：Full Suite/);
+  assert.equal(manifest.version, '0.1.3');
+  assert.equal(manifest.action.height, 390);
 });

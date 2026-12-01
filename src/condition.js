@@ -22,8 +22,18 @@ export function readSettings(key) {
   }
 }
 
-export function readForce(key) {
-  try { return localStorage.getItem(key) === 'true'; } catch { return false; }
+export function readRoomRules(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key)) ?? {};
+    return {
+      rainEnabled: value.rainEnabled !== false,
+      guanyuEnabled: value.guanyuEnabled !== false,
+      forceRain: value.forceRain === true,
+      forceGuanyu: value.forceGuanyu === true && value.forceRain !== true,
+    };
+  } catch {
+    return { rainEnabled: true, guanyuEnabled: true, forceRain: false, forceGuanyu: false };
+  }
 }
 
 function healthOf(item) {
@@ -54,4 +64,16 @@ export function evaluateItems(items, gmId) {
       && typeof ownerId === 'string' && ownerId !== gmId;
   });
   return evaluateLastStand(characters.map(healthOf));
+}
+
+export function evaluateAllDown(items, gmId) {
+  if (typeof gmId !== 'string' || !gmId) return false;
+  const characters = items.filter(item => {
+    const entry = item.metadata?.[INITIATIVE_KEY];
+    const ownerId = item.createdUserId || entry?.ownerId;
+    return item.type === 'IMAGE' && item.layer === 'CHARACTER' && entry && typeof entry === 'object'
+      && typeof ownerId === 'string' && ownerId !== gmId;
+  });
+  if (characters.length === 0) return false;
+  return characters.map(healthOf).every(value => value?.hp === 0);
 }

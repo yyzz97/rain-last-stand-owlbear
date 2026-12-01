@@ -1,10 +1,17 @@
 import {
-  STATUS_CHANNEL, PANEL_CHANNEL, COMBAT_KEY, evaluateItems, readForce, readSettings, settingsKey,
+  STATUS_CHANNEL, PANEL_CHANNEL, COMBAT_KEY, evaluateItems, evaluateAllDown, readRoomRules, readSettings, settingsKey,
 } from './condition.js';
 
-export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.mp3', import.meta.url))) {
-  audio.loop = true;
-  audio.preload = 'none';
+export function startRainLastStand(
+  OBR,
+  rainAudio = new Audio(new URL('./rain-theme.mp3', import.meta.url)),
+  guanyuAudio = new Audio(new URL('./guanyu-song.mp3', import.meta.url)),
+) {
+  const audios = { rain: rainAudio, guanyu: guanyuAudio };
+  for (const audio of Object.values(audios)) {
+    audio.loop = true;
+    audio.preload = 'none';
+  }
   const removers = [];
   let key;
   let role;
@@ -14,8 +21,9 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
   let items = [];
   let party = [];
   let inCombat = false;
-  let forceRain = false;
+  let rules = { rainEnabled: true, guanyuEnabled: true, forceRain: false, forceGuanyu: false };
   let active = false;
+  let activeTrack = 'rain';
   let playback = 'idle';
   let closed = false;
   let generation = 0;
@@ -35,20 +43,30 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
 
   function showStatus() {
     if (role === 'GM') {
-      send(PANEL_CHANNEL, { kind: 'state', role, playback, waiting: inCombat && !active, forceRain }, 'LOCAL');
+      send(PANEL_CHANNEL, {
+        kind: 'state', role, playback, track: activeTrack, waiting: inCombat && !active,
+        ...rules,
+      }, 'LOCAL');
     } else {
-      send(PANEL_CHANNEL, { kind: 'state', role, playback }, 'LOCAL');
+      send(PANEL_CHANNEL, { kind: 'state', role, playback, track: activeTrack }, 'LOCAL');
     }
   }
 
-  function apply(next) {
+  function apply(next, track = activeTrack) {
+    if (track !== activeTrack) playAttempt++;
     active = next;
+    activeTrack = track;
     const settings = readSettings(key);
-    audio.volume = settings.volume / 100;
+    for (const [name, audio] of Object.entries(audios)) {
+      audio.volume = settings.volume / 100;
+      if (!active || name !== activeTrack || !settings.enabled || audio.volume === 0) {
+        if (!audio.paused) audio.pause();
+        if (!active && audio.currentTime !== 0) audio.currentTime = 0;
+      }
+    }
+    const audio = audios[activeTrack];
     if (!active || !settings.enabled || audio.volume === 0) {
       playAttempt++;
-      if (!audio.paused) audio.pause();
-      if (!active && audio.currentTime !== 0) audio.currentTime = 0;
       playback = active ? 'muted' : 'idle';
     } else if (audio.paused) {
       const attempt = ++playAttempt;
@@ -65,19 +83,18 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
     showStatus();
   }
 
-  function publish(state, force = false) {
-    apply(state);
-    if (force || lastPublished !== state) {
-      lastPublished = state;
-      send(STATUS_CHANNEL, { active: state }, 'REMOTE');
-    }
-  }
-
   function recompute(forcePublish = false) {
     if (role !== 'GM' || closed) return;
-    const next = sceneReady && inCombat && (forceRain || evaluateItems(items, gmId));
-    if (forcePublish || lastPublished !== next) publish(next, forcePublish);
-    else if (next !== active || playback === 'blocked' || playback === 'error') apply(next);
+    const allDown = rules.guanyuEnabled && evaluateAllDown(items, gmId);
+    const lastStand = rules.rainEnabled && evaluateItems(items, gmId);
+    const track = rules.forceGuanyu || (!rules.forceRain && allDown) ? 'guanyu' : 'rain';
+    const next = sceneReady && inCombat && (rules.forceRain || rules.forceGuanyu || allDown || lastStand);
+    const state = next ? `${track}:active` : 'idle';
+    if (forcePublish || lastPublished !== state) {
+      lastPublished = state;
+      apply(next, track);
+      send(STATUS_CHANNEL, { active: next, track }, 'REMOTE');
+    } else if (next !== active || track !== activeTrack || playback === 'blocked' || playback === 'error') apply(next, track);
   }
 
   function receive({ data, connectionId }) {
@@ -85,7 +102,7 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
     if (!data.active) {
       clearTimeout(expiration);
       sourceConnection = undefined;
-      apply(false);
+      apply(false, data.track === 'guanyu' ? 'guanyu' : 'rain');
     } else if (inCombat) {
       sourceConnection = connectionId;
       clearTimeout(expiration);
@@ -95,7 +112,8 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
           apply(false);
         }
       }, 6500);
-      if (!active || playback === 'blocked' || playback === 'error') apply(true);
+      const track = data.track === 'guanyu' ? 'guanyu' : 'rain';
+      if (!active || activeTrack !== track || playback === 'blocked' || playback === 'error') apply(true, track);
     }
   }
 
@@ -132,7 +150,7 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
       if (role === 'GM') {
         gmId = id;
         gmConnectionId = connectionId;
-        forceRain = readForce(`${key}/forceRain`);
+        rules = readRoomRules(`${key}/roomRules`);
       } else {
         gmConnectionId = party.find(member => member.role === 'GM')?.connectionId;
       }
@@ -141,9 +159,13 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
         OBR.broadcast.onMessage(PANEL_CHANNEL, ({ data }) => {
           if (data?.request === 'settings') apply(active);
           if (data?.request === 'state') showStatus();
-          if (role === 'GM' && data?.request === 'forceRain' && typeof data.enabled === 'boolean') {
-            forceRain = data.enabled;
-            try { localStorage.setItem(`${key}/forceRain`, String(forceRain)); } catch {}
+          if (role === 'GM' && data?.request === 'rules' && typeof data.value === 'string'
+              && ['rainEnabled', 'guanyuEnabled', 'forceRain', 'forceGuanyu'].includes(data.value)
+              && typeof data.enabled === 'boolean') {
+            rules = { ...rules, [data.value]: data.enabled };
+            if (data.value === 'forceRain' && data.enabled) rules.forceGuanyu = false;
+            if (data.value === 'forceGuanyu' && data.enabled) rules.forceRain = false;
+            try { localStorage.setItem(`${key}/roomRules`, JSON.stringify(rules)); } catch {}
             recompute(true);
             showStatus();
           }
@@ -159,13 +181,12 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
             void Promise.all([OBR.player.getId(), OBR.player.getConnectionId()]).then(([nextId, nextConnectionId]) => {
               gmId = nextId;
               gmConnectionId = nextConnectionId;
-              forceRain = readForce(`${settingsKey(OBR.room.id, nextId)}/forceRain`);
+              rules = readRoomRules(`${settingsKey(OBR.room.id, nextId)}/roomRules`);
               recompute(true);
             });
           } else {
             gmId = undefined;
             gmConnectionId = party.find(member => member.role === 'GM')?.connectionId;
-            forceRain = false;
             apply(false);
           }
           recompute(true);
@@ -197,7 +218,7 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
       if (closed) return;
       if (revision === generation) void loadScene(ready);
       heartbeat = setInterval(() => {
-        if (role === 'GM' && (active || lastPublished === true)) recompute(true);
+        if (role === 'GM' && active) recompute(true);
       }, 2000);
       showStatus();
     } catch (error) {
@@ -210,6 +231,6 @@ export function startRainLastStand(OBR, audio = new Audio(new URL('./rain-theme.
     clearInterval(heartbeat);
     clearTimeout(expiration);
     for (const remove of removers) remove();
-    audio.pause();
+    for (const audio of Object.values(audios)) audio.pause();
   };
 }

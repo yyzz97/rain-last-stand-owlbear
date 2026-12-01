@@ -1,16 +1,16 @@
 {
-  "name": "队友全死自动播放雨爱",
-  "version": "0.1.2",
+  "name": "战斗背景音乐",
+  "version": "0.1.3",
   "manifest_version": 1,
-  "description": "战斗中先攻仅剩一名存活角色时触发；单人角色低于半血触发。先决条件：Full Suite",
+  "description": "先攻仅剩一名存活角色播放雨爱，玩家角色全部倒地播放关羽之歌。先决条件：Full Suite",
   "author": "折云",
   "icon": "/icon.svg",
   "background_url": "/index.html",
   "action": {
-    "title": "队友全死自动播放雨爱",
+    "title": "战斗背景音乐",
     "icon": "/icon.svg",
     "popover": "/panel.html",
-    "height": 260,
+    "height": 390,
     "width": 320
   },
   "permissions": [

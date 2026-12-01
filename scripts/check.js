@@ -11,4 +11,7 @@ for (const file of await readdir(sourceDir)) {
   const result = spawnSync(process.execPath, ['--check', fileURLToPath(new URL(`src/${file}`, root))], { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
+for (const file of ['rain-theme.mp3', 'guanyu-song.mp3']) {
+  if (!(await readFile(new URL(file, sourceDir))).byteLength) throw new Error(`Audio asset missing or empty: ${file}`);
+}
 console.log('manifest and JavaScript syntax OK');

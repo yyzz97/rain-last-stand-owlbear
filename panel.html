@@ -8,9 +8,15 @@
 </head>
 <body>
   <main>
-    <h1>队友全死自动播放雨爱</h1>
+    <h1>战斗背景音乐</h1>
     <p id="status" role="status">正在连接房间…</p>
-    <label id="force-row" class="toggle" hidden><input id="force-rain" type="checkbox"> 不管了强制雨爱</label>
+    <section id="gm-options" hidden aria-label="房主播放选项">
+      <label class="toggle"><input id="rain-enabled" type="checkbox" checked> 队友全死自动播放雨爱</label>
+      <label class="toggle"><input id="guanyu-enabled" type="checkbox" checked> 团灭自动播放关羽之歌</label>
+      <hr>
+      <label class="switch-row" for="force-rain">不管了强制播放雨爱<input class="switch" id="force-rain" type="checkbox" role="switch"></label>
+      <label class="switch-row" for="force-guanyu">不管了强制播放关羽之歌<input class="switch" id="force-guanyu" type="checkbox" role="switch"></label>
+    </section>
     <p id="suite-help" hidden>已安装时，请在当前房间启用。旧版本还需启用怪物图鉴。</p>
     <label class="toggle"><input id="enabled" type="checkbox" checked disabled> 在本机播放</label>
     <label for="volume">本机音量 <output id="volumeValue" for="volume">50%</output></label>

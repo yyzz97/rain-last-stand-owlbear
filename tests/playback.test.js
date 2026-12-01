@@ -28,11 +28,13 @@ test('GM uses offline initiative owners, local mute, and ends playback when comb
       signals[name] = callback;
       return () => { delete signals[name]; };
     };
-    const audio = {
+    const makeAudio = () => ({
       paused: true, currentTime: 0, starts: 0,
       async play() { this.paused = false; this.starts++; },
       pause() { this.paused = true; },
-    };
+    });
+    const audio = makeAudio();
+    const guanyuAudio = makeAudio();
     const obr = {
       room: { id: 'room' },
       onReady: subscribe('ready'),
@@ -59,7 +61,7 @@ test('GM uses offline initiative owners, local mute, and ends playback when comb
         },
       },
     };
-    const result = { member, signals, audio, stop: startRainLastStand(obr, audio) };
+    const result = { member, signals, audio, guanyuAudio, stop: startRainLastStand(obr, audio, guanyuAudio) };
     clients.push(result);
     return result;
   }
@@ -99,25 +101,46 @@ test('GM uses offline initiative owners, local mute, and ends playback when comb
     snapshot = [token('solo-offline', 10), token('gm', 0)];
     host.signals.items(snapshot);
     assert.equal(host.audio.paused, true, 'healthy solo character does not trigger');
-    host.signals[PANEL_CHANNEL]({ data: { request: 'forceRain', enabled: true } });
+    host.signals[PANEL_CHANNEL]({ data: { request: 'rules', value: 'forceRain', enabled: true } });
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(host.audio.paused, false, 'GM force bypasses HP/roster rule during combat');
     assert.equal(listener.audio.paused, false);
     assert.equal(panelStates.at(-1).role, 'GM');
     assert.equal(panelStates.at(-1).waiting, false);
 
-    host.signals[PANEL_CHANNEL]({ data: { request: 'forceRain', enabled: false } });
+    host.signals[PANEL_CHANNEL]({ data: { request: 'rules', value: 'forceRain', enabled: false } });
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(host.audio.paused, true, 'turning force off restores normal rule');
     assert.equal(listener.audio.paused, true);
 
-    host.signals[PANEL_CHANNEL]({ data: { request: 'forceRain', enabled: true } });
+    host.signals[PANEL_CHANNEL]({ data: { request: 'rules', value: 'forceRain', enabled: true } });
     await new Promise(resolve => setTimeout(resolve, 0));
     metadata = combat(false);
     host.signals.metadata(metadata);
     listener.signals.metadata(metadata);
     assert.equal(host.audio.paused, true, 'force never bypasses combat phase');
     assert.equal(listener.audio.paused, true);
+
+    metadata = combat(true);
+    host.signals.metadata(metadata);
+    listener.signals.metadata(metadata);
+    host.signals[PANEL_CHANNEL]({ data: { request: 'rules', value: 'forceRain', enabled: false } });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    snapshot = [token('down-1', 0), token('down-2', 0), token('gm', 10)];
+    host.signals.items(snapshot);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(host.audio.paused, true);
+    assert.equal(host.guanyuAudio.paused, false, 'all zero-HP player characters select Guanyu song');
+    assert.equal(listener.audio.paused, true);
+    assert.equal(listener.guanyuAudio.paused, false);
+
+    host.signals[PANEL_CHANNEL]({ data: { request: 'rules', value: 'forceRain', enabled: true } });
+    host.signals[PANEL_CHANNEL]({ data: { request: 'rules', value: 'forceGuanyu', enabled: true } });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(panelStates.at(-1).forceRain, false);
+    assert.equal(panelStates.at(-1).forceGuanyu, true, 'force controls exclude each other');
+    assert.equal(host.audio.paused, true);
+    assert.equal(host.guanyuAudio.paused, false);
   } finally {
     for (const c of clients) c.stop();
     if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
@@ -142,7 +165,8 @@ test('player panel status never exposes the GM-only waiting state', async () => 
     },
     scene: { isReady: async () => false, onReadyChange: noop, onMetadataChange: noop, items: { onChange: noop } },
   };
-  const stop = startRainLastStand(OBR, audio);
+  const guanyuAudio = { loop: false, preload: '', paused: true, currentTime: 0, volume: 1, pause() {}, play: async () => {}, };
+  const stop = startRainLastStand(OBR, audio, guanyuAudio);
   try {
     await new Promise(resolve => setTimeout(resolve, 0));
     panelListener({ data: { request: 'state' } });

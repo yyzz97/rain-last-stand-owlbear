@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateItems, evaluateLastStand } from '../src/condition.js';
+import { evaluateAllDown, evaluateItems, evaluateLastStand, readRoomRules } from '../src/condition.js';
 
 const character = (owner, hp, maxHp = 20) => ({ type: 'IMAGE', layer: 'CHARACTER', createdUserId: owner, metadata: {
   'com.initiative-tracker/data': { ownerId: owner },
@@ -33,4 +33,22 @@ test('only character-layer images with initiative metadata count', () => {
   delete noInitiative.metadata['com.initiative-tracker/data'];
   const drawing = { ...character('other-player', 0), type: 'SHAPE' };
   assert.equal(evaluateItems([character('p1', 15), noInitiative, drawing], 'gm'), false);
+});
+
+test('party wipe requires every non-GM initiative character to have known zero HP', () => {
+  assert.equal(evaluateAllDown([character('p1', 0), character('p2', 0), character('gm', 12)], 'gm'), true);
+  assert.equal(evaluateAllDown([character('p1', 0), character('p2', 1)], 'gm'), false);
+  assert.equal(evaluateAllDown([character('p1', 0), character('p2', null)], 'gm'), false);
+  assert.equal(evaluateAllDown([character('gm', 0)], 'gm'), false);
+  assert.equal(evaluateAllDown([], 'gm'), false);
+});
+
+test('force playback rules load mutually exclusive', () => {
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => '{"forceRain":true,"forceGuanyu":true}' } });
+  try { assert.deepEqual(readRoomRules('room'), { rainEnabled: true, guanyuEnabled: true, forceRain: true, forceGuanyu: false }); }
+  finally {
+    if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
+    else delete globalThis.localStorage;
+  }
 });

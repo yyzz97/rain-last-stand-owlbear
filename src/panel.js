@@ -7,12 +7,17 @@ const enabled = document.querySelector('#enabled');
 const volume = document.querySelector('#volume');
 const volumeValue = document.querySelector('#volumeValue');
 const status = document.querySelector('#status');
-const forceRow = document.querySelector('#force-row');
+const gmOptions = document.querySelector('#gm-options');
 const forceRain = document.querySelector('#force-rain');
+const forceGuanyu = document.querySelector('#force-guanyu');
+const rainEnabled = document.querySelector('#rain-enabled');
+const guanyuEnabled = document.querySelector('#guanyu-enabled');
 const suiteHelp = document.querySelector('#suite-help');
 const labels = {
   idle: '房主控制播放状态',
   playing: '正在播放《雨爱》',
+  'rain:active': '正在播放《雨爱》',
+  'guanyu:active': '正在播放《关羽之歌》',
   muted: '已触发，本机静音',
   blocked: '浏览器拦截了自动播放，请在房间中允许声音。',
   error: '音频播放失败，请检查音频文件是否可访问。',
@@ -45,22 +50,29 @@ OBR.onReady(async () => {
     }
     enabled.addEventListener('change', save);
     volume.addEventListener('input', save);
-    forceRain.addEventListener('change', () => {
-      void notify('forceRain', { enabled: forceRain.checked }).catch(() => {
+    for (const [input, value] of [
+      [rainEnabled, 'rainEnabled'], [guanyuEnabled, 'guanyuEnabled'],
+      [forceRain, 'forceRain'], [forceGuanyu, 'forceGuanyu'],
+    ]) input.addEventListener('change', () => {
+      void notify('rules', { value, enabled: input.checked }).catch(() => {
         status.textContent = '无法更新强制播放状态';
       });
     });
     OBR.broadcast.onMessage(PANEL_CHANNEL, ({ data }) => {
       if (data?.kind !== 'state') return;
       isGM = data.role === 'GM';
-      forceRow.hidden = !isGM;
+      gmOptions.hidden = !isGM;
       if (isGM) {
+        rainEnabled.checked = data.rainEnabled !== false;
+        guanyuEnabled.checked = data.guanyuEnabled !== false;
         forceRain.checked = data.forceRain === true;
+        forceGuanyu.checked = data.forceGuanyu === true;
         if (data.waiting) status.textContent = '等待独自奋战状态';
-        else status.textContent = labels[data.playback] ?? labels.idle;
+        else status.textContent = labels[data.playback === 'playing' ? `${data.track}:active` : data.playback] ?? labels.idle;
       } else {
         forceRain.checked = false;
-        status.textContent = labels[data.playback] ?? labels.idle;
+        forceGuanyu.checked = false;
+        status.textContent = labels[data.playback === 'playing' ? `${data.track}:active` : data.playback] ?? labels.idle;
       }
       status.dataset.active = String(data.playback === 'playing');
     });
