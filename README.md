@@ -1,4 +1,4 @@
-# 战斗背景音乐
+# 队友全死自动播放雨爱
 
 [Owlbear Rodeo 安装清单](https://yyzz97.github.io/rain-last-stand-owlbear/manifest-v0.1.1.json)
 
